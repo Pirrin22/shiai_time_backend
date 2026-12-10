@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from security import get_password_hash, get_current_user
 from database import get_db
@@ -23,7 +24,13 @@ def create_users(user: schemas.UsuarioCreate, db: Session = Depends(get_db)):
     new_user = models.User(**user_dict)
 
     db.add(new_user)
-    db.commit()
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='El email o el nickname ya está en uso')
+    
     db.refresh(new_user)
 
     return new_user
@@ -54,8 +61,12 @@ def update_user(usuario_id: int, user_update: schemas.UsuarioUpdate, db: Session
     update_data = user_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(user_found, key, value)
-
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail='El email o nickname ya está en uso')
+    
     db.refresh(user_found)
 
     return user_found
