@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from security import get_password_hash, get_current_user
 from database import get_db
@@ -38,16 +38,18 @@ def read_user(usuario_id:int, db: Session = Depends(get_db)):
     user_found = db.query(models.User).filter(models.User.id==usuario_id).first()
 
     if user_found is None:
-        raise HTTPException(status_code=404, detail='Usuario no encontrado')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Usuario no encontrado')
 
     return user_found
 # Funcion para actualizar datos de Usuarios
 @router.patch('/{usuario_id}', response_model=schemas.UsuarioResponse)
-def update_user(usuario_id: int, user_update: schemas.UsuarioUpdate, db: Session = Depends(get_db)):
+def update_user(usuario_id: int, user_update: schemas.UsuarioUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     user_found = db.query(models.User).filter(models.User.id==usuario_id).first()
 
     if user_found is None:
-        raise HTTPException(status_code=404, detail='Usuario no encontrado')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Usuario no encontrado')
+    if user_found.id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='No tienes permiso para modificar este usuario')
 
     update_data = user_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -59,11 +61,13 @@ def update_user(usuario_id: int, user_update: schemas.UsuarioUpdate, db: Session
     return user_found
 # Funcion para eliminar Usuarios
 @router.delete('/{usuario_id}')
-def delete_user(usuario_id: int, db: Session = Depends(get_db)):
+def delete_user(usuario_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     user_found = db.query(models.User).filter(models.User.id==usuario_id).first()
 
     if user_found is None:
-        raise HTTPException(status_code=404, detail='Usuario no encontrado')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Usuario no encontrado')
+    if user_found.id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='No tienes permiso para eliminar este usuario')
 
     db.delete(user_found)
     db.commit()
