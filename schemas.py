@@ -93,6 +93,17 @@ class UsuarioResponse(BaseModel):
     
     model_config = {'from_attributes': True}
 
+class RankingResponse(BaseModel):
+
+    id: int
+    nickname: str
+    ranking_points: int
+    total_fights: int
+    profile_picture: str | None = None
+    belt: str | None = None
+
+    model_config = {'from_attributes': True}
+
 
 
 
