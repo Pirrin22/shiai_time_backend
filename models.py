@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, Table
+from sqlalchemy import Column, Integer, String, ForeignKey, Table, DateTime, Float
 from sqlalchemy.orm import relationship
 from sqlalchemy.ext.declarative import declarative_base
 from database import Base
@@ -84,6 +84,8 @@ class Dojo(Base):
     # Relaciones Dinámicas (ORM)
     users = relationship('User', secondary=usuario_dojo, back_populates='dojos')
     martial_arts = relationship('MartialArts', secondary=dojo_arte_marcial, back_populates='dojos')
+    instructors = relationship('Instructor', back_populates='dojo')
+    clases = relationship('Clase', back_populates='dojo')
 
 class MartialArts(Base):
     __tablename__ = 'artes_marciales'
@@ -94,6 +96,38 @@ class MartialArts(Base):
     # Relaciones Dinámicas (ORM)
     users = relationship('User', secondary=usuario_arte_marcial, back_populates='martial_arts')
     dojos = relationship('Dojo', secondary=dojo_arte_marcial, back_populates='martial_arts')
+    clases = relationship('Clase', back_populates='martial_art')
+
+class Instructor(Base):
+    __tablename__ = 'instructores'
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    bio = Column(String, nullable=True)
+    photo = Column(String, nullable=True)
+    dojo_id = Column(Integer, ForeignKey('dojos.id'))
+
+    # Relaciones Dinámicas (ORM)
+    dojo = relationship('Dojo', back_populates='instructors')
+    clases = relationship('Clase', back_populates='instructor')
+
+class Clase(Base):
+    __tablename__ = 'clases'
+
+    id = Column(Integer, primary_key=True, index=True)
+    dojo_id = Column(Integer, ForeignKey('dojos.id'))
+    martial_art_id = Column(Integer, ForeignKey('artes_marciales.id'))
+    instructor_id = Column(Integer, ForeignKey('instructores.id'))
+    date_time = Column(DateTime)
+    duration = Column(Integer)
+    price = Column(Float)
+    level = Column(String)
+    capacity = Column(Integer)
+    
+    # Relaciones Dinámicas (ORM)
+    dojo = relationship('Dojo', back_populates='clases')
+    martial_art = relationship('MartialArts', back_populates='clases')
+    instructor = relationship('Instructor', back_populates='clases')
 # =============================================
 # 3. MODELOS DE LOCALIZACIÓN
 # =============================================
